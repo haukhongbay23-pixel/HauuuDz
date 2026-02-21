@@ -1,0 +1,205 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Cấu hình
+local CorrectKey = "CHII_HAUU_2026" 
+local HasKey = false
+_G.AutoFarmChest = false
+
+local Window = Rayfield:CreateWindow({
+   Name = "🏴‍☠️ Blox Fruits: Chii Hauu HUB",
+   LoadingTitle = "Hệ Thống Farm Rương & Dịch Chuyển",
+   LoadingSubtitle = "by Chii Hauu",
+   ConfigurationSaving = { Enabled = false },
+   KeySystem = false, 
+   Keybind = "LeftControl", 
+   Image = 1000021974 
+})
+
+-- 1. Hàm Nền
+local function AddBackground()
+    task.spawn(function()
+        local coreGui = game:GetService("CoreGui")
+        local mainFrame = nil
+        repeat
+            mainFrame = coreGui:FindFirstChild("Rayfield") and coreGui.Rayfield:FindFirstChild("Main")
+            task.wait(0.5)
+        until mainFrame
+
+        if not mainFrame:FindFirstChild("ChiiHauuBackground") then
+            local BG = Instance.new("ImageLabel")
+            BG.Name = "ChiiHauuBackground"
+            BG.Parent = mainFrame
+            BG.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            BG.BackgroundTransparency = 1.000
+            BG.Position = UDim2.new(0, 0, 0, 0)
+            BG.Size = UDim2.new(1, 0, 1, 0)
+            BG.Image = "rbxassetid://1000022130" 
+            BG.ImageTransparency = 0.25 
+            BG.ZIndex = 0 
+            BG.ScaleType = Enum.ScaleType.Stretch
+            local UICorner = Instance.new("UICorner")
+            UICorner.CornerRadius = UDim.new(0, 10)
+            UICorner.Parent = BG
+        end
+    end)
+end
+AddBackground()
+
+-- 2. Tọa độ các đảo
+local Islands = {
+    ["Sea 1"] = {
+        ["Đảo Khởi Đầu"] = CFrame.new(-483, 20, 4291),
+        ["Đảo Khỉ (Jungle)"] = CFrame.new(-1246, 12, 4747),
+        ["Làng Hải Tặc"] = CFrame.new(-1147, 14, 3865),
+        ["Pháo Đài Hải Quân"] = CFrame.new(-4706, 21, 4261),
+        ["Nhà Tù (Prison)"] = CFrame.new(4862, 5, 735),
+        ["Skypiea"] = CFrame.new(-4869, 733, -1512)
+    },
+    ["Sea 2"] = {
+        ["Quán Cafe"] = CFrame.new(-380, 77, 255),
+        ["Vương Quốc Rose"] = CFrame.new(-457, 72, 281),
+        ["Green Bit"] = CFrame.new(-2466, 73, -3051),
+        ["Zombies Island"] = CFrame.new(-5622, 15, -451)
+    },
+    ["Sea 3"] = {
+        ["Dinh Thự (Mansion)"] = CFrame.new(-12463, 374, -7551),
+        ["Lâu Đài Trên Biển"] = CFrame.new(-5018, 314, -3030),
+        ["Đảo Hydra"] = CFrame.new(5222, 601, 288),
+        ["Đảo Rùa"] = CFrame.new(-13233, 517, -7533)
+    }
+}
+
+-- 3. Kiểm tra đồ quý
+function checkRareItems()
+    local rareItems = {"God's Chalice", "Fist of Darkness", "Library Key", "Water Key"}
+    local player = game.Players.LocalPlayer
+    for _, itemName in pairs(rareItems) do
+        if player.Backpack:FindFirstChild(itemName) or (player.Character and player.Character:FindFirstChild(itemName)) then
+            _G.AutoFarmChest = false 
+            return true
+        end
+    end
+    return false
+end
+
+-- 4. Logic Farm Rương Anti-Kick
+function doFarmChest()
+    task.spawn(function()
+        while _G.AutoFarmChest do
+            if checkRareItems() then 
+                Rayfield:Notify({Title = "🎁 ĐÃ CÓ ĐỒ QUÝ!", Content = "Dừng farm để bảo vệ vật phẩm!", Duration = 10})
+                break 
+            end
+
+            local targetChest = nil
+            local minDist = math.huge
+            for _, v in pairs(game:GetService("Workspace"):GetDescendants()) do
+                if v:IsA("TouchTransmitter") and v.Parent and v.Parent.Name:find("Chest") then
+                    local chest = v.Parent
+                    local root = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                    if root and chest:IsA("BasePart") then
+                        local dist = (chest.Position - root.Position).Magnitude
+                        if dist < minDist then
+                            minDist = dist
+                            targetChest = chest
+                        end
+                    end
+                end
+            end
+
+            if targetChest and _G.AutoFarmChest then
+                local root = game.Players.LocalPlayer.Character.HumanoidRootPart
+                root.CFrame = targetChest.CFrame * CFrame.new(0, 2, 0)
+                local waitTime = 0
+                repeat
+                    task.wait(0.05)
+                    waitTime = waitTime + 0.05
+                until not targetChest.Parent or waitTime > 0.3 or not _G.AutoFarmChest
+                task.wait(0.1) 
+            else
+                task.wait(1)
+            end
+        end
+    end)
+end
+
+-- 5. Noclip & Anti-Gravity
+task.spawn(function()
+    game:GetService("RunService").Stepped:Connect(function()
+        pcall(function()
+            if (_G.AutoFarmChest or _G.IsTeleporting) and game.Players.LocalPlayer.Character then
+                local root = game.Players.LocalPlayer.Character.HumanoidRootPart
+                for _, v in pairs(game.Players.LocalPlayer.Character:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+                if root and not root:FindFirstChild("VelocityFix") then
+                    local bv = Instance.new("BodyVelocity")
+                    bv.Name = "VelocityFix"
+                    bv.Velocity = Vector3.new(0,0,0)
+                    bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+                    bv.Parent = root
+                end
+            else
+                if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityFix") then
+                    game.Players.LocalPlayer.Character.HumanoidRootPart.VelocityFix:Destroy()
+                end
+            end
+        end)
+    end)
+end)
+
+-- TABS
+local KeyTab = Window:CreateTab("🔑 Key")
+local MainTab = Window:CreateTab("💰 Farm Rương")
+local TeleportTab = Window:CreateTab("🏝️ Đảo Rương")
+
+KeyTab:CreateInput({
+   Name = "Nhập Key",
+   PlaceholderText = "CHII_HAUU_2026",
+   Callback = function(Text)
+      if Text == CorrectKey then 
+         HasKey = true 
+         Rayfield:Notify({Title = "THÀNH CÔNG", Content = "Chào Chii Hauu, giao diện Sharingan đã kích hoạt!", Duration = 5})
+      end
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Bật Auto Farm Chest",
+   CurrentValue = false,
+   Callback = function(Value)
+      if HasKey then
+         _G.AutoFarmChest = Value
+         if Value then doFarmChest() end
+      else
+         Rayfield:Notify({Title = "LỖI", Content = "Hãy nhập Key!", Duration = 5})
+      end
+   end,
+})
+
+for Sea, SeaIslands in pairs(Islands) do
+    TeleportTab:CreateSection(Sea)
+    for Name, CF in pairs(SeaIslands) do
+        TeleportTab:CreateButton({
+            Name = Name,
+            Callback = function()
+                if HasKey then
+                    _G.IsTeleporting = true
+                    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF
+                    task.wait(0.5)
+                    _G.IsTeleporting = false
+                else
+                    Rayfield:Notify({Title = "LỖI", Content = "Chưa nhập Key!", Duration = 5})
+                end
+            end
+        })
+    end
+end
+
+MainTab:CreateButton({
+   Name = "🛑 Dừng Script",
+   Callback = function()
+      _G.AutoFarmChest = false
+      Rayfield:Destroy()
+   end,
+})
